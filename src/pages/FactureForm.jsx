@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
-import { computeTotals, formatEUR } from '../lib/calc'
+import { computeTotals, formatEUR, PAYMENT_METHOD_LABELS } from '../lib/calc'
 
 function emptyItem() {
   return { description: '', quantity: 1, unit_price: 0, tva_rate: 20 }
@@ -28,6 +28,10 @@ export default function FactureForm() {
   const [loadingInvoice, setLoadingInvoice] = useState(isEditMode)
   const [invoiceNumber, setInvoiceNumber] = useState('')
   const [invoiceType, setInvoiceType] = useState('standalone')
+  const [alreadyPaid, setAlreadyPaid] = useState(false)
+  const [wasPaid, setWasPaid] = useState(false)
+  const [paidAt, setPaidAt] = useState(new Date().toISOString().slice(0, 10))
+  const [paymentMethod, setPaymentMethod] = useState('virement')
 
   function defaultDueDate() {
     const d = new Date()
@@ -54,6 +58,10 @@ export default function FactureForm() {
     setDiscountType(invoice.discount_type || 'none')
     setDiscountValue(invoice.discount_value > 0 ? invoice.discount_value : '')
     setNotes(invoice.notes || '')
+    setAlreadyPaid(invoice.status === 'paid')
+    setWasPaid(invoice.status === 'paid')
+    if (invoice.paid_at) setPaidAt(invoice.paid_at)
+    if (invoice.payment_method) setPaymentMethod(invoice.payment_method)
 
     const { data: its } = await supabase.from('invoice_items').select('*').eq('invoice_id', id).order('position')
     if (its && its.length > 0) {
@@ -104,6 +112,15 @@ export default function FactureForm() {
       setError('Chaque ligne doit avoir une description.')
       return
     }
+    if (alreadyPaid && !paidAt) {
+      setError('Indique la date du règlement.')
+      return
+    }
+    const paidFields = alreadyPaid
+      ? { status: 'paid', paid_at: paidAt, payment_method: paymentMethod }
+      : wasPaid
+        ? { status: 'sent', paid_at: null, payment_method: null }
+        : {}
     setBusy(true)
     try {
       if (isEditMode) {
@@ -115,6 +132,7 @@ export default function FactureForm() {
             notes,
             tax_credit_eligible: taxCreditEligible,
             ...totals,
+            ...paidFields,
           })
           .eq('id', id)
         if (updateError) throw updateError
@@ -146,6 +164,7 @@ export default function FactureForm() {
             notes,
             tax_credit_eligible: taxCreditEligible,
             ...totals,
+            ...paidFields,
           })
           .select()
           .single()
@@ -284,6 +303,28 @@ export default function FactureForm() {
             Ce client est un particulier éligible au crédit d'impôt Services à la Personne (50%)
           </label>
         )}
+
+        <fieldset style={{ marginTop: 12 }}>
+          <legend>Règlement</legend>
+          <label className="radio-row">
+            <input type="checkbox" checked={alreadyPaid} onChange={(e) => setAlreadyPaid(e.target.checked)} />
+            Facture déjà réglée par le client (affiche « ACQUITTÉE » sur la facture)
+          </label>
+          {alreadyPaid && (
+            <div className="form-grid" style={{ marginTop: 8 }}>
+              <label>Date du règlement
+                <input type="date" value={paidAt} onChange={(e) => setPaidAt(e.target.value)} required />
+              </label>
+              <label>Mode de paiement
+                <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}>
+                  {Object.entries(PAYMENT_METHOD_LABELS).map(([key, label]) => (
+                    <option key={key} value={key}>{label.charAt(0).toUpperCase() + label.slice(1)}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          )}
+        </fieldset>
 
         <label className="span-2">
           Notes / conditions particulières

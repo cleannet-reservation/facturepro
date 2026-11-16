@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
-import { formatEUR, formatDate, computeCreditImpot, INVOICE_TYPE_LABELS } from '../lib/calc'
+import { formatEUR, formatDate, computeCreditImpot, INVOICE_TYPE_LABELS, PAYMENT_METHOD_LABELS } from '../lib/calc'
 import { downloadDocumentPDF, getDocumentPDFBase64 } from '../lib/pdfGenerator'
 import StatusStamp from '../components/StatusStamp'
 
@@ -59,7 +59,10 @@ export default function FactureDetail() {
       type: pdfTypeLabel,
       number: invoice.number,
       issue_date: invoice.issue_date,
-      due_date: invoice.due_date,
+      due_date: invoice.status === 'paid' ? null : invoice.due_date,
+      is_paid: invoice.status === 'paid',
+      paid_at: invoice.paid_at,
+      payment_method: invoice.payment_method,
       business,
       client,
       items,
@@ -157,7 +160,8 @@ export default function FactureDetail() {
 
       const docLabel = INVOICE_TYPE_LABELS[invoice.invoice_type] || 'Facture'
       const remaining = Number(invoice.total_ttc) - Number(invoice.deposit_paid || 0)
-      const paymentLine = invoice.stripe_payment_link_url
+      const isPaid = invoice.status === 'paid'
+      const paymentLine = !isPaid && invoice.stripe_payment_link_url
         ? `<p><a href="${invoice.stripe_payment_link_url}" style="display:inline-block; background:#2F6F5E; color:#fff; padding:10px 18px; border-radius:6px; text-decoration:none;">Payer en ligne</a></p>`
         : ''
 
@@ -180,7 +184,8 @@ export default function FactureDetail() {
           <h2 style="color: #21503F;">${docLabel} ${invoice.number} — ${business.name}</h2>
           <p>Bonjour ${client.name},</p>
           <p>Veuillez trouver ci-joint votre ${docLabel.toLowerCase()} d'un montant de <strong>${formatEUR(invoice.total_ttc)}</strong>
-          ${invoice.due_date ? `, à régler avant le ${formatDate(invoice.due_date)}` : ''}.</p>
+          ${!isPaid && invoice.due_date ? `, à régler avant le ${formatDate(invoice.due_date)}` : ''}.</p>
+          ${isPaid ? `<p>Cette facture a déjà été réglée : aucun paiement n'est à effectuer.</p>` : ''}
           ${paymentLine}
           <p>Cordialement,<br/>${business.name}</p>
         </div>
@@ -267,8 +272,9 @@ export default function FactureDetail() {
 
   async function markFullyPaid() {
     setBusy(true)
-    await supabase.from('invoices').update({ status: 'paid' }).eq('id', id)
-    setInvoice((inv) => ({ ...inv, status: 'paid' }))
+    const paidAt = new Date().toISOString().slice(0, 10)
+    await supabase.from('invoices').update({ status: 'paid', paid_at: paidAt }).eq('id', id)
+    setInvoice((inv) => ({ ...inv, status: 'paid', paid_at: paidAt }))
     setBusy(false)
   }
 
@@ -299,7 +305,14 @@ export default function FactureDetail() {
         </div>
         <div className="doc-meta">
           <div>Émise le {formatDate(invoice.issue_date)}</div>
-          {invoice.due_date && <div>Échéance {formatDate(invoice.due_date)}</div>}
+          {invoice.status === 'paid' ? (
+            <div>
+              Réglée{invoice.paid_at ? ` le ${formatDate(invoice.paid_at)}` : ''}
+              {PAYMENT_METHOD_LABELS[invoice.payment_method] ? ` (${PAYMENT_METHOD_LABELS[invoice.payment_method]})` : ''}
+            </div>
+          ) : (
+            invoice.due_date && <div>Échéance {formatDate(invoice.due_date)}</div>
+          )}
         </div>
       </section>
 

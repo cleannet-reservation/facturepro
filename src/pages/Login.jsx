@@ -63,7 +63,11 @@ export default function Login() {
         <div className="brand-mark">{APP_NAME}</div>
         <h1>{titles[mode]}</h1>
         <p className="auth-sub">
-          {mode === 'forgot' ? "On t'envoie un lien pour en choisir un nouveau." : 'Devis, factures et acomptes en ligne — sans friction.'}
+          {mode === 'forgot'
+            ? "On t'envoie un lien pour en choisir un nouveau."
+            : mode === 'signup'
+            ? '7 jours d’essai gratuit, puis 15 € TTC par mois, sans engagement. Devis, factures et acomptes en ligne — sans friction.'
+            : 'Devis, factures et acomptes en ligne — sans friction.'}
         </p>
 
         <form onSubmit={handleSubmit} className="auth-form">

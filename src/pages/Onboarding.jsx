@@ -30,9 +30,14 @@ export default function Onboarding() {
     setError('')
     setBusy(true)
     try {
+      // Essai gratuit de 7 jours à partir de la création de l'entreprise,
+      // écrit ici pour ne pas dépendre d'un réglage par défaut de la base.
+      const trialEndsAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
       const { error } = await supabase.from('businesses').insert({
         owner_id: session.user.id,
         ...form,
+        subscription_status: 'trial',
+        trial_ends_at: trialEndsAt,
       })
       if (error) throw error
       await refreshBusiness()

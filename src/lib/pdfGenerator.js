@@ -1,6 +1,6 @@
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
-import { formatEUR, formatDate, computeCreditImpot, PAYMENT_METHOD_LABELS } from './calc'
+import { formatEUR, formatDate, computeCreditImpot } from './calc'
 
 async function loadImageAsDataURL(url) {
   try {
@@ -143,7 +143,6 @@ export async function generateDocumentPDF(doc_) {
   })
 
   let finalY = doc.lastAutoTable.finalY + 8
-  const totalsTopY = finalY
 
   const totalsX = pageWidth - margin - 60
   doc.setFontSize(9)
@@ -190,61 +189,15 @@ export async function generateDocumentPDF(doc_) {
     doc.text(`Déjà réglé (facture ${doc_.deducted_invoice.number})`, totalsX, finalY)
     doc.text(`- ${formatEUR(doc_.deducted_invoice.total_ttc)}`, pageWidth - margin, finalY, { align: 'right' })
     finalY += 6
-    if (!doc_.is_paid) {
-      doc.setFont('helvetica', 'bold')
-      doc.setFontSize(11)
-      doc.setTextColor(...teal)
-      doc.text('Net à payer', totalsX, finalY)
-      doc.text(formatEUR(doc_.total_ttc - doc_.deducted_invoice.total_ttc), pageWidth - margin, finalY, { align: 'right' })
-      finalY += 8
-    }
-  }
-
-  // Facture déjà réglée : tampon ACQUITTÉE + net à payer à 0 €
-  if (doc_.is_paid) {
-    const amountSettled = doc_.total_ttc - (doc_.deducted_invoice ? doc_.deducted_invoice.total_ttc : 0)
-    const methodLabel = PAYMENT_METHOD_LABELS[doc_.payment_method]
-
-    doc.setFont('helvetica', 'normal')
-    doc.setFontSize(9)
-    doc.setTextColor(...grey)
-    doc.text('Déjà réglé', totalsX, finalY)
-    doc.text(`- ${formatEUR(amountSettled)}`, pageWidth - margin, finalY, { align: 'right' })
-    finalY += 5
-
-    const detail = [
-      doc_.paid_at ? `Réglé le ${formatDate(doc_.paid_at)}` : null,
-      methodLabel ? (doc_.paid_at ? `(${methodLabel})` : `Réglé (${methodLabel})`) : null,
-    ].filter(Boolean).join(' ')
-    if (detail) {
-      doc.setFont('helvetica', 'italic')
-      doc.setFontSize(8)
-      doc.text(detail, totalsX, finalY)
-      finalY += 6
-    }
-
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(11)
     doc.setTextColor(...teal)
     doc.text('Net à payer', totalsX, finalY)
-    doc.text(formatEUR(0), pageWidth - margin, finalY, { align: 'right' })
+    doc.text(formatEUR(doc_.total_ttc - doc_.deducted_invoice.total_ttc), pageWidth - margin, finalY, { align: 'right' })
     finalY += 8
-
-    doc.setDrawColor(...teal)
-    doc.setLineWidth(0.8)
-    doc.roundedRect(margin, totalsTopY - 2, 52, 16, 2, 2)
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(16)
-    doc.text('ACQUITTÉE', margin + 26, totalsTopY + 6.5, { align: 'center' })
-    if (doc_.paid_at) {
-      doc.setFont('helvetica', 'normal')
-      doc.setFontSize(8)
-      doc.text(`le ${formatDate(doc_.paid_at)}`, margin + 26, totalsTopY + 11.5, { align: 'center' })
-    }
-    doc.setLineWidth(0.2)
   }
 
-  if (doc_.deposit_requested > 0 && !doc_.is_paid) {
+  if (doc_.deposit_requested > 0) {
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(10)
     doc.setTextColor(...teal)
@@ -286,8 +239,8 @@ export async function generateDocumentPDF(doc_) {
   doc.setFontSize(7.5)
   doc.setTextColor(...grey)
   const footerLines = [
-    doc_.type === 'FACTURE' && !doc_.is_paid ? `Conditions de paiement : ${doc_.business.payment_terms || '30 jours'}. En cas de retard de paiement, une pénalité et une indemnité forfaitaire de 40€ pour frais de recouvrement seront exigibles.` : null,
-    doc_.business.iban && !doc_.is_paid ? `IBAN : ${doc_.business.iban}` : null,
+    doc_.type === 'FACTURE' ? `Conditions de paiement : ${doc_.business.payment_terms || '30 jours'}. En cas de retard de paiement, une pénalité et une indemnité forfaitaire de 40€ pour frais de recouvrement seront exigibles.` : null,
+    doc_.business.iban ? `IBAN : ${doc_.business.iban}` : null,
   ].filter(Boolean)
   footerLines.forEach((line, i) => {
     doc.text(doc.splitTextToSize(line, pageWidth - margin * 2), margin, pageHeight - 15 + i * 4)

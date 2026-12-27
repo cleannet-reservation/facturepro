@@ -39,7 +39,7 @@ export default function Subscribe() {
     message = "Ton abonnement a été résilié. Réabonne-toi pour retrouver l'accès à tes devis et factures."
   } else if (isBlocked) {
     title = 'Accès suspendu'
-    message = "L'accès à ton compte a été temporairement suspendu. Contacte-nous si tu penses qu'il s'agit d'une erreur."
+    message = "L'accès à ton compte a été temporairement suspendu. Contacte-nous à cleannet06600@gmail.com si tu penses qu'il s'agit d'une erreur."
   }
 
   return (
@@ -52,8 +52,8 @@ export default function Subscribe() {
         {!isBlocked && (
           <>
             <div className="panel" style={{ background: 'var(--bg-elevated-2)', marginBottom: 20 }}>
-              <div style={{ fontSize: 28, fontWeight: 700, color: 'var(--cyan)' }}>15 € <span style={{ fontSize: 14, color: 'var(--text-secondary)', fontWeight: 400 }}>/ mois</span></div>
-              <p className="muted" style={{ marginTop: 8 }}>Devis, factures, acomptes en ligne, relances automatiques, et tout le reste — sans engagement.</p>
+              <div style={{ fontSize: 28, fontWeight: 700, color: 'var(--cyan)' }}>15 € TTC <span style={{ fontSize: 14, color: 'var(--text-secondary)', fontWeight: 400 }}>/ mois</span></div>
+              <p className="muted" style={{ marginTop: 8 }}>Devis, factures, acomptes en ligne, relances automatiques, et tout le reste — sans engagement, résiliable à tout moment.</p>
             </div>
 
             {error && <div className="form-error" style={{ marginBottom: 16 }}>{error}</div>}

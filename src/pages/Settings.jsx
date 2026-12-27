@@ -184,7 +184,7 @@ export default function Settings() {
             Tu peux t'abonner dès maintenant si tu ne veux pas attendre la fin de l'essai.
           </p>
           <button className="btn-secondary" disabled={subscribeLoading} onClick={handleSubscribeNow}>
-            {subscribeLoading ? 'Redirection…' : "S'abonner maintenant (15 €/mois)"}
+            {subscribeLoading ? 'Redirection…' : "S'abonner maintenant (15 € TTC/mois)"}
           </button>
           {subscribeError && <div className="form-error" style={{ marginTop: 12 }}>{subscribeError}</div>}
         </section>

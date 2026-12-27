@@ -72,14 +72,6 @@ export const STATUS_LABELS = {
   overdue: 'En retard',
 }
 
-export const PAYMENT_METHOD_LABELS = {
-  virement: 'virement bancaire',
-  especes: 'espèces',
-  cb: 'carte bancaire',
-  cheque: 'chèque',
-  autre: 'autre moyen de paiement',
-}
-
 export const QUOTE_STATUS_OPTIONS = ['draft', 'sent', 'accepted', 'refused', 'expired']
 export const INVOICE_STATUS_OPTIONS = ['draft', 'sent', 'partially_paid', 'paid', 'overdue']
 

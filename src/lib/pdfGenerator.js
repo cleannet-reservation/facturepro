@@ -227,6 +227,20 @@ export async function generateDocumentPDF(doc_) {
     finalY += 26
   }
 
+  if (doc_.paid_stamp) {
+    const stampY = Math.min(finalY + 10, doc.internal.pageSize.getHeight() - 55)
+    const green = [22, 140, 70]
+    doc.setDrawColor(...green)
+    doc.setLineWidth(1.2)
+    doc.roundedRect(margin + 10, stampY, 78, 30, 3, 3, 'S')
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(26)
+    doc.setTextColor(...green)
+    doc.text('PAYÉ', margin + 49, stampY + 15, { align: 'center', angle: 8 })
+    doc.setFontSize(9)
+    doc.text(doc_.business.name || '', margin + 49, stampY + 24, { align: 'center', angle: 8 })
+  }
+
   if (doc_.notes) {
     doc.setFont('helvetica', 'normal')
     doc.setFontSize(9)

@@ -19,6 +19,7 @@ export default function FactureDetail() {
   const [error, setError] = useState('')
   const [sendingEmail, setSendingEmail] = useState(false)
   const [emailStatus, setEmailStatus] = useState('')
+  const [showPaidStamp, setShowPaidStamp] = useState(false)
 
   useEffect(() => {
     load()
@@ -28,6 +29,7 @@ export default function FactureDetail() {
     const { data: inv } = await supabase.from('invoices').select('*, clients(*)').eq('id', id).single()
     if (!inv) return
     setInvoice(inv)
+    setShowPaidStamp(inv.status === 'paid')
     setClient(inv.clients)
     setDepositAmount(inv.deposit_requested > 0 ? inv.deposit_requested : Math.round(inv.total_ttc * 0.3 * 100) / 100)
     const { data: its } = await supabase.from('invoice_items').select('*').eq('invoice_id', id).order('position')
@@ -73,6 +75,7 @@ export default function FactureDetail() {
       deducted_invoice: deductedInvoice,
       tax_credit_eligible: invoice.tax_credit_eligible,
       notes: invoice.notes,
+      paid_stamp: showPaidStamp,
     }
   }
 
@@ -269,6 +272,7 @@ export default function FactureDetail() {
     setBusy(true)
     await supabase.from('invoices').update({ status: 'paid' }).eq('id', id)
     setInvoice((inv) => ({ ...inv, status: 'paid' }))
+    setShowPaidStamp(true)
     setBusy(false)
   }
 
@@ -335,6 +339,18 @@ export default function FactureDetail() {
             Éligible au crédit d'impôt Services à la Personne (50%) — crédit estimé {formatEUR(computeCreditImpot(invoice.total_ttc))}, reste à charge réel {formatEUR(invoice.total_ttc - computeCreditImpot(invoice.total_ttc))}.
           </div>
         )}
+      </section>
+
+      <section className="panel">
+        <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
+          <input
+            type="checkbox"
+            checked={showPaidStamp}
+            onChange={(e) => setShowPaidStamp(e.target.checked)}
+            style={{ width: 20, height: 20 }}
+          />
+          <span><strong>Tampon « Payé » sur la facture</strong> — coché, le tampon vert PAYÉ s'affiche sur le PDF téléchargé et envoyé par email.</span>
+        </label>
       </section>
 
       <section className="panel action-row">
